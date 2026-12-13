@@ -1,0 +1,29 @@
+# Local toolchains, release packages and developer files
+/build/
+/dist/
+/target/
+/.idea/
+/.vscode/
+/.test-temp/
+/.env
+/.env.*
+
+# Private skins, test fixtures and generated data
+/Example/
+/Result/
+/UserSkins/
+WTSAC_Backup/
+.wtsac-*/
+*.dds
+*.blk
+*.zip
+*.exe
+!/vendor/texconv.exe
+
+# Local archive of the original Python project
+/legacy/
+__pycache__/
+.pytest_cache/
+pytest-cache-files-*/
+.venv/
+*.spec

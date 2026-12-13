@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="222" viewBox="0 0 1200 222" role="img" aria-labelledby="heading subtitle">
+  <title id="heading">WTSAC</title>
+  <desc id="subtitle">War Thunder Skin Auto Compression for Windows x64</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2=".3">
+      <stop stop-color="#101c2c"/>
+      <stop offset="1" stop-color="#142d47"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" x2=".95" y1="0" y2=".7">
+      <stop stop-color="#b6eaff"/>
+      <stop offset="1" stop-color="#47b4ff"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="8" r="1.25" fill="#87caf4" opacity=".22"/>
+    </pattern>
+    <pattern id="tiles" width="35" height="35" patternUnits="userSpaceOnUse">
+      <path d="M0 35V0H35" stroke="#174c7c" opacity=".43" fill="none" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="222" rx="18" fill="url(#base)"/>
+  <rect x="610" y="12" width="580" height="198" fill="url(#grid)"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="52" y="102" font-size="80" font-weight="800" letter-spacing="2" fill="#f3f9ff">WTSAC</text>
+    <text x="56" y="149" font-size="29" font-weight="500" fill="#c6def2">War Thunder Skin Auto Compression</text>
+    <text x="58" y="188" font-size="14" font-weight="600" letter-spacing="2.6" fill="#75ceff">WINDOWS x64   ·   DDS   ·   RUST</text>
+  </g>
+  <g transform="translate(938 110)">
+    <path d="M-266 -64L216 156M-266 64L216 -156M-213 -128L238 78M-213 128L238 -78"
+          fill="none" stroke="#69b7ec" stroke-opacity=".22" stroke-width="1.25" stroke-dasharray="6 6"/>
+    <path d="M0 -21L140 43L0 107L-140 43Z" fill="#1c5792" stroke="#357bbd" stroke-width="1.5"/>
+    <path d="M0 -60L140 4L0 68L-140 4Z" fill="#2587d3" stroke="#50aef0" stroke-width="1.5"/>
+    <path d="M0 -99L140 -35L0 29L-140 -35Z" fill="url(#top)" stroke="#bce6ff" stroke-width="1.5"/>
+    <rect width="140" height="140" transform="matrix(1 .457 -1 .457 0 -99)" fill="url(#tiles)"/>
+  </g>
+</svg>
