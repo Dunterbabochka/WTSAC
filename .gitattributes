@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Preserve the original mixed line endings in the archived PyInstaller spec.
+WTSAC.spec -text
+*.exe binary
