@@ -6,6 +6,8 @@
   <strong><a href="https://github.com/Dunterbabochka/WTSAC/releases/latest">Download for Windows x64</a></strong>
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="#choose-a-preset">Presets</a>
+  &nbsp; · &nbsp; <a href="CHANGELOG.md">Changelog</a>
+  &nbsp; · &nbsp; <a href="https://github.com/Dunterbabochka/WTSAC/tree/legacy/python">Python archive</a>
   &nbsp; · &nbsp; <a href="docs/README.ru.md">На русском</a>
 </p>
 

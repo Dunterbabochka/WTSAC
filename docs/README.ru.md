@@ -1,4 +1,4 @@
-[English](../README.md) · **Русский**
+[English](../README.md) · **Русский** · [История проекта на английском](../CHANGELOG.md) · [Архив Python](https://github.com/Dunterbabochka/WTSAC/tree/legacy/python)
 
 # WTSAC для Windows
 
