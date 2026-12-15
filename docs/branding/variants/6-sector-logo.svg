@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="516" height="128" viewBox="0 0 516 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Sector wordmark</title>
+  <path fill="#DCE6DC" d="M8 41 41 8H82L64 26H49L26 49V102H50L32 120H8Z"/>
+  <g transform="rotate(180 64 64)">
+  <path fill="#DCE6DC" d="M8 41 41 8H82L64 26H49L26 49V102H50L32 120H8Z"/>
+  </g>
+  <path fill="#C5FA69" d="M46 46H82V82H46Z"/>
+  <g transform="translate(146 34) scale(1.37)">
+  <path fill="#DCE6DC" fill-rule="evenodd" d="M0 0H11L17 30 25 0H35L43 30 49 0H60L50 44H37L30 19 23 44H10Z M67 0H109V9H93V44H82V9H67Z M125 0H156V9H127L125 11V17H148L156 25V36L148 44H115V35H144L146 33V27H123L115 19V10Z M165 44V12L177 0H206V44H196V30H175V44Z M175 21H196V9H181L175 15Z M230 0H244V9H234L226 17V35H258V44H215V15Z"/>
+  <path fill="#C5FA69" d="M248 0H258V10H248Z"/>
+  </g>
+</svg>

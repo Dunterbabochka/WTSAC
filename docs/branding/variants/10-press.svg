@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Press</title>
+  <path fill="#DCE9E8" d="M1 12H19L37 40H19Z M1 116H19L37 88H19Z M1 54H15V43L36 64 15 85V74H1Z"/>
+  <g transform="translate(128 0) scale(-1 1)">
+  <path fill="#DCE9E8" d="M1 12H19L37 40H19Z M1 116H19L37 88H19Z M1 54H15V43L36 64 15 85V74H1Z"/>
+  </g>
+  <rect x="43" y="43" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="54" y="43" width="9" height="9" rx="0" fill="#84A846" />
+  <rect x="65" y="43" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="76" y="43" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="43" y="54" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="54" y="54" width="9" height="9" rx="0" fill="#84A846" />
+  <rect x="65" y="54" width="9" height="9" rx="0" fill="#84A846" />
+  <rect x="76" y="54" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="43" y="65" width="9" height="9" rx="0" fill="#84A846" />
+  <rect x="54" y="65" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="65" y="65" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="76" y="65" width="9" height="9" rx="0" fill="#84A846" />
+  <rect x="43" y="76" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="54" y="76" width="9" height="9" rx="0" fill="#C3F451" />
+  <rect x="65" y="76" width="9" height="9" rx="0" fill="#84A846" />
+  <rect x="76" y="76" width="9" height="9" rx="0" fill="#C3F451" />
+</svg>

@@ -4,6 +4,15 @@ WTSAC started with a collection of War Thunder skins that used 8192 × 8192 text
 
 [Windows releases](https://github.com/Dunterbabochka/WTSAC/releases) · [Python source archive](https://github.com/Dunterbabochka/WTSAC/tree/legacy/python) · [User guide](README.md)
 
+## [1.1.0](https://github.com/Dunterbabochka/WTSAC/releases/tag/v1.1.0) · 2026-12-15
+
+- **English and Russian.** Switch languages from the title bar without restarting or losing a selection. The interface, processing messages and earlier log entries follow the selected language. WTSAC starts in Russian on Russian-language Windows and English elsewhere. The choice is saved in `%LOCALAPPDATA%\WTSAC\language.txt`.
+- **Window controls.** Minimize, maximize, restore and close from the header. Drag a free area to move the window, double-click to maximize or restore, or drag an edge to resize. Closing during a batch prompts the user to cancel processing first.
+- **Mipmap icon.** The executable, window, title bar and drop area use the [selected design](docs/branding/README.md).
+- **Texture comparisons.** The [gallery](docs/media/README.md) compares 8K, 4K and 2K textures and shows when 4K DXT5 can preserve lettering at the same memory cost as 2K BGRA8. Both languages have updated [interface previews](docs/media/interface-en.png) and offline comparisons.
+
+[Changes since 1.0.0](https://github.com/Dunterbabochka/WTSAC/compare/v1.0.0...v1.1.0) · [Original 1.0.0 screenshot](docs/preview.png)
+
 ## [1.0.0](https://github.com/Dunterbabochka/WTSAC/releases/tag/v1.0.0) · 2026-12-14
 
 **First GitHub release.** The Windows application moved from Python, PySide6 and Pillow to Rust and egui. It kept the Russian interface, the three size presets, the DDS preview and both save modes. The portable ZIP includes the executable, a bilingual quick start and the DirectXTex license.

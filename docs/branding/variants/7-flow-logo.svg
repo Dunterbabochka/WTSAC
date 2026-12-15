@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="516" height="128" viewBox="0 0 516 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Flow wordmark</title>
+  <defs>
+  <linearGradient id="flow" x1="0" y1="0" x2="0.8" y2="1">
+  <stop offset="0" stop-color="#80F5FF"/>
+  <stop offset="0.5" stop-color="#22CFFF"/>
+  <stop offset="1" stop-color="#3086FF"/>
+  </linearGradient>
+  </defs>
+  <path d="M15 30 L30.6 89 Q36 109 45 89 L57 55 Q64 35 71 55 L83 89 Q91 109 97.4 89 L106 56" stroke="url(#flow)" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="113" cy="27" r="10" fill="#75F6F0"/>
+  <g transform="translate(146 34) scale(1.37)">
+  <path d="M4 4 14 36 Q16 44 20 36 L28 13 Q31 5 34 13 L42 36 Q46 44 48 36 L58 4 M69 4H105 M87 4V40 M153 4H127C114 4 114 22 127 22H143C156 22 156 40 143 40H117 M168 40 182 8Q186 0 190 8L205 40 M175 28H198 M254 4H238C214 4 214 40 238 40H254" stroke="#E6FAFF" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

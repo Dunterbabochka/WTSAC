@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Mipmap</title>
+  <defs>
+  <linearGradient id="skinTop" x1="0" y1="0" x2=".99" y2="1">
+  <stop offset="0" stop-color="#CAF9FF"/>
+  <stop offset="0.5" stop-color="#68E9F9"/>
+  <stop offset="1" stop-color="#56AFFD"/>
+  </linearGradient>
+  <linearGradient id="skinMid" x1="0" y1="0" x2="1" y2=".8">
+  <stop offset="0" stop-color="#36CEF7"/>
+  <stop offset="1" stop-color="#2486FF"/>
+  </linearGradient>
+  <linearGradient id="skinEnd" x1="0" y1=".2" x2="1" y2=".75">
+  <stop offset="0" stop-color="#398AFF"/>
+  <stop offset="1" stop-color="#716BFF"/>
+  </linearGradient>
+  </defs>
+  <path fill="url(#skinTop)" d="M58 6Q64 3 70 6L120 31Q128 35 120 39L70 64Q64 67 58 64L8 39Q0 35 8 31Z"/>
+  <path fill="url(#skinMid)" d="M19 54L56 73Q64 77 72 73L109 54L109 70Q109 73 105 75L70 93Q64 96 58 93L23 75Q19 73 19 70Z"/>
+  <path fill="url(#skinEnd)" d="M34 91L56 102Q64 106 72 102L94 91V105Q94 109 90 111L70 121Q64 124 58 121L38 111Q34 109 34 105Z"/>
+</svg>

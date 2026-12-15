@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="516" height="128" viewBox="0 0 516 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Alpha wordmark</title>
+  <defs>
+  <linearGradient id="alphaRing" x1="0" y1=".1" x2=".93" y2=".7">
+  <stop offset="0" stop-color="#72FECA"/>
+  <stop offset="0.3333333333333333" stop-color="#35E2C3"/>
+  <stop offset="0.6666666666666666" stop-color="#52ABFC"/>
+  <stop offset="1" stop-color="#9586FF"/>
+  </linearGradient>
+  </defs>
+  <path d="M112 22C102 43 90 77 72 94C50 114 15 104 15 68C15 31 51 18 73 42C90 61 91 99 114 101" stroke="url(#alphaRing)" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="36" y="54" width="12" height="12" rx="2" fill="#B4FFE6" />
+  <rect x="52" y="54" width="12" height="12" rx="2" fill="#447F92" />
+  <rect x="36" y="70" width="12" height="12" rx="2" fill="#447F92" />
+  <rect x="52" y="70" width="12" height="12" rx="2" fill="#B4FFE6" />
+  <g transform="translate(146 34) scale(1.37)">
+  <g transform="translate(3 0) skewX(-7)">
+  <path d="M4 4 14 36 Q16 44 20 36 L28 13 Q31 5 34 13 L42 36 Q46 44 48 36 L58 4 M69 4H105 M87 4V40 M153 4H127C114 4 114 22 127 22H143C156 22 156 40 143 40H117 M168 40 182 8Q186 0 190 8L205 40 M254 4H238C214 4 214 40 238 40H254" stroke="#EDFAFF" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="182" y="26" width="8" height="8" rx="2" fill="#5BEBBF" />
+  </g>
+  </g>
+</svg>

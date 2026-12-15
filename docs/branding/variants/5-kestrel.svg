@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Kestrel</title>
+  <path fill="#ECE2C7" d="M2 22H33L58 65 49 81 25 40H12Z M11 52H27L47 87 39 101Z"/>
+  <g transform="translate(128 0) scale(-1 1)">
+  <path fill="#ECE2C7" d="M2 22H33L58 65 49 81 25 40H12Z M11 52H27L47 87 39 101Z"/>
+  </g>
+  <path fill="#FF7036" d="M64 20 77 42 64 64 51 42Z M64 76 81 106H47Z"/>
+</svg>

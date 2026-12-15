@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Orbit</title>
+  <g transform="rotate(-45 64 64)">
+  <path fill="#EDF0FF" d="M9 55A56 56 0 0 1 119 55H100A37 37 0 0 0 28 55Z"/>
+  <g transform="rotate(180 64 64)">
+  <path fill="#EDF0FF" d="M9 55A56 56 0 0 1 119 55H100A37 37 0 0 0 28 55Z"/>
+  </g>
+  </g>
+  <g transform="rotate(45 64 64)">
+  <rect x="46" y="46" width="36" height="36" rx="7" fill="#B2A2FF" />
+  </g>
+</svg>

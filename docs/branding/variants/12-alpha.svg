@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Alpha</title>
+  <defs>
+  <linearGradient id="alphaRing" x1="0" y1=".1" x2=".93" y2=".7">
+  <stop offset="0" stop-color="#72FECA"/>
+  <stop offset="0.3333333333333333" stop-color="#35E2C3"/>
+  <stop offset="0.6666666666666666" stop-color="#52ABFC"/>
+  <stop offset="1" stop-color="#9586FF"/>
+  </linearGradient>
+  </defs>
+  <path d="M112 22C102 43 90 77 72 94C50 114 15 104 15 68C15 31 51 18 73 42C90 61 91 99 114 101" stroke="url(#alphaRing)" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="36" y="54" width="12" height="12" rx="2" fill="#B4FFE6" />
+  <rect x="52" y="54" width="12" height="12" rx="2" fill="#447F92" />
+  <rect x="36" y="70" width="12" height="12" rx="2" fill="#447F92" />
+  <rect x="52" y="70" width="12" height="12" rx="2" fill="#B4FFE6" />
+</svg>

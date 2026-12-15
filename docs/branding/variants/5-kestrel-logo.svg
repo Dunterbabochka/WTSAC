@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="516" height="128" viewBox="0 0 516 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Kestrel wordmark</title>
+  <path fill="#ECE2C7" d="M2 22H33L58 65 49 81 25 40H12Z M11 52H27L47 87 39 101Z"/>
+  <g transform="translate(128 0) scale(-1 1)">
+  <path fill="#ECE2C7" d="M2 22H33L58 65 49 81 25 40H12Z M11 52H27L47 87 39 101Z"/>
+  </g>
+  <path fill="#FF7036" d="M64 20 77 42 64 64 51 42Z M64 76 81 106H47Z"/>
+  <g transform="translate(146 34) scale(1.37)">
+  <path fill="#ECE2C7" fill-rule="evenodd" d="M0 0H11L18 28 26 0H35L43 28 50 0H61L49 44H38L30.5 18 23 44H12Z M66 0H107V10H92V44H81V10H66Z M123 0H154L151 9H125V15L148 21 154 27V36L146 44H114V35H143V29L120 23 114 17V9Z M160 44 179 0H191L210 44H198L185 12 172 44Z M224 0H258V10H229L226 13V31L229 34H258V44H224L215 35V9Z"/>
+  <path fill="#FF7036" d="M185 26 192 39H178Z"/>
+  </g>
+</svg>

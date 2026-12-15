@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Sector</title>
+  <path fill="#DCE6DC" d="M8 41 41 8H82L64 26H49L26 49V102H50L32 120H8Z"/>
+  <g transform="rotate(180 64 64)">
+  <path fill="#DCE6DC" d="M8 41 41 8H82L64 26H49L26 49V102H50L32 120H8Z"/>
+  </g>
+  <path fill="#C5FA69" d="M46 46H82V82H46Z"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Flow</title>
+  <defs>
+  <linearGradient id="flow" x1="0" y1="0" x2="0.8" y2="1">
+  <stop offset="0" stop-color="#80F5FF"/>
+  <stop offset="0.5" stop-color="#22CFFF"/>
+  <stop offset="1" stop-color="#3086FF"/>
+  </linearGradient>
+  </defs>
+  <path d="M15 30 L30.6 89 Q36 109 45 89 L57 55 Q64 35 71 55 L83 89 Q91 109 97.4 89 L106 56" stroke="url(#flow)" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="113" cy="27" r="10" fill="#75F6F0"/>
+</svg>

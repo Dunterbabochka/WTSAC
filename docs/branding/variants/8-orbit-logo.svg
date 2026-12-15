@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="516" height="128" viewBox="0 0 516 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Orbit wordmark</title>
+  <g transform="rotate(-45 64 64)">
+  <path fill="#EDF0FF" d="M9 55A56 56 0 0 1 119 55H100A37 37 0 0 0 28 55Z"/>
+  <g transform="rotate(180 64 64)">
+  <path fill="#EDF0FF" d="M9 55A56 56 0 0 1 119 55H100A37 37 0 0 0 28 55Z"/>
+  </g>
+  </g>
+  <g transform="rotate(45 64 64)">
+  <rect x="46" y="46" width="36" height="36" rx="7" fill="#B2A2FF" />
+  </g>
+  <g transform="translate(146 34) scale(1.37)">
+  <path fill="#EDF0FF" fill-rule="evenodd" d="M1 0H9L18 33L27 0H34L43 33L52 0H60L47 44H39L30.5 14 22 44H14Z M68 0H108V7H92V44H84V7H68Z M154 0V7H130C122 7 122 18 130 18H142C161 18 161 44 142 44H117V37H142C151 37 151 25 142 25H130C112 25 112 0 130 0Z M164 44 182 0H190L209 44H200L186 10L172 44Z M257 0V7H239C218 7 218 37 239 37H257V44H239C208 44 208 0 239 0Z"/>
+  <g transform="rotate(45 186 33)">
+  <rect x="182" y="29" width="8" height="8" rx="1.3" fill="#B2A2FF" />
+  </g>
+  </g>
+</svg>

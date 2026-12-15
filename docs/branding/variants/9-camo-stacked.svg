@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Camo stacked logo</title>
+  <g transform="translate(43 15) scale(1.328125)">
+  <g transform="translate(0 -5)">
+  <defs>
+  <clipPath id="pattern">
+  <path d="M8 13H120V44L64 73 8 44Z"/>
+  </clipPath>
+  </defs>
+  <g clip-path="url(#pattern)">
+  <rect x="8" y="13" width="112" height="64" rx="0" fill="#99A574" />
+  <path fill="#EDE6C6" d="M8 13H39V24H52V36H28V48H8Z M77 13H103V24H90V36H77Z M52 48H65V36H77V60H65V75H52Z M103 37H120V56H103Z"/>
+  <path fill="#556547" d="M52 13H77V25H65V36H52Z M28 36H40V48H52V68H28Z M90 24H114V37H103V48H77V36H90Z"/>
+  </g>
+  <path fill="#EDE6C6" d="M8 54 64 83 120 54V71L64 100 8 71Z"/>
+  <path fill="#FF8838" d="M26 90 64 110 102 90 102 104 64 124 26 104Z"/>
+  </g>
+  </g>
+  <g transform="translate(18.35 203) scale(.85)">
+  <path fill="#EDE6C6" fill-rule="evenodd" d="M0 0H11L18 29 26 0H35L43 29 50 0H61L49 44H38L30.5 18 23 44H12Z M67 0H108V10H67Z M82 14H93V44H82Z M123 0H155V10H126V17H146L155 26V35L146 44H115V34H144V27H123L115 19V8Z M161 44 179 0H192L211 44H199L185.5 11 173 44Z M225 0H258V10H230L227 13V31L230 34H258V44H225L216 35V9Z"/>
+  <path fill="#FF8838" d="M180 29 185.5 32 191 29V35L185.5 38 180 35Z"/>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="name">
+  <title id="name">WTSAC / Camo</title>
+  <g transform="translate(0 -5)">
+  <defs>
+  <clipPath id="pattern">
+  <path d="M8 13H120V44L64 73 8 44Z"/>
+  </clipPath>
+  </defs>
+  <g clip-path="url(#pattern)">
+  <rect x="8" y="13" width="112" height="64" rx="0" fill="#99A574" />
+  <path fill="#EDE6C6" d="M8 13H39V24H52V36H28V48H8Z M77 13H103V24H90V36H77Z M52 48H65V36H77V60H65V75H52Z M103 37H120V56H103Z"/>
+  <path fill="#556547" d="M52 13H77V25H65V36H52Z M28 36H40V48H52V68H28Z M90 24H114V37H103V48H77V36H90Z"/>
+  </g>
+  <path fill="#EDE6C6" d="M8 54 64 83 120 54V71L64 100 8 71Z"/>
+  <path fill="#FF8838" d="M26 90 64 110 102 90 102 104 64 124 26 104Z"/>
+  </g>
+</svg>

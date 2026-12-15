@@ -1,36 +1,44 @@
 <p align="center">
-  <img src="docs/banner.svg" width="100%" alt="WTSAC — War Thunder Skin Auto Compression for Windows x64">
+  <img src="docs/media/banner-en.png" width="100%" alt="WTSAC — resize War Thunder skins on Windows x64">
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Dunterbabochka/WTSAC/releases/latest">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/Dunterbabochka/WTSAC/releases/download/v1.1.0/WTSAC-v1.1.0-windows-x64.zip">Download v1.1.0 · Windows x64</a></strong>
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
-  &nbsp; · &nbsp; <a href="#choose-a-preset">Presets</a>
+  &nbsp; · &nbsp; <a href="#compare-textures">Compare textures</a>
+  &nbsp; · &nbsp; <a href="docs/media/README.md">Gallery</a>
   &nbsp; · &nbsp; <a href="CHANGELOG.md">Changelog</a>
-  &nbsp; · &nbsp; <a href="https://github.com/Dunterbabochka/WTSAC/tree/legacy/python">Python archive</a>
   &nbsp; · &nbsp; <a href="docs/README.ru.md">На русском</a>
 </p>
 
-# WTSAC
+# War Thunder Skin Auto Compression
 
-Resize a whole folder of **War Thunder user skins** in one pass. Preview the dimensions, format and estimated video memory of every DDS texture before writing a file. WTSAC keeps the folder structure and copies your `.blk` files unchanged.
+**WTSAC** resizes a whole folder of War Thunder user skins in one pass. Click a skin to see how each DDS texture will change, then save a separate copy or replace the original with a verified backup. Folder structure and `.blk` files are preserved.
 
-One **8192 × 8192** DXT5 texture takes **64 MiB** at its base level. At **2048 × 2048** it takes **4 MiB** in the same format. The preview also counts mipmaps, so you can see what the change means across a collection.
+![English interface showing the skin list, DDS conversion plan, and memory estimates before and after processing](docs/media/interface-en.png)
 
-![WTSAC showing a 2048 px batch of three sample skins, with estimated VRAM falling from 414 to 93 MiB](docs/preview.png)
-
-*Preview with sample data. The interface is in Russian. The steps below include the exact button labels.*
+*Three sample skins, 30 DDS files. At 2048 px, WTSAC would resize 21 textures and copy the other nine. Estimated texture memory falls from **414 MiB to 93 MiB**. [View in Russian](docs/media/interface-ru.png).*
 
 ## Quick start
 
-1. Download the **Windows x64 ZIP** from [Releases](https://github.com/Dunterbabochka/WTSAC/releases/latest), extract it and run `WTSAC.exe`. No installer, Python or Rust toolchain is required.
+1. Extract the [Windows x64 ZIP](https://github.com/Dunterbabochka/WTSAC/releases/download/v1.1.0/WTSAC-v1.1.0-windows-x64.zip) and run `WTSAC.exe`. No installer is needed. Switch between **EN** and **RU** in the title bar at any time. WTSAC remembers your choice.
 2. Drag a skin folder, several folders or your entire `UserSkins` directory into the window. Tick the skins you want to process. Click a row to inspect its textures.
-3. Choose **2048** for a first pass. Leave **Потоки** (threads) on **Авто** and **SIMD** enabled. Review the **VRAM до** (before) and **VRAM после** (after) estimates.
-4. Select **Копии** (copies). Click **Обзор…** (browse) and pick a separate output directory, such as `C:\Skins\Optimized`.
-5. Click **Обработать выбранные скины** (process selected skins). Check the report at the bottom, then try the processed copy in the game.
+3. Start with **2048** for DXT1 or DXT5 skins. For large RGBA8 textures, [compare 4096 with DXT5](#compare-textures). Check **VRAM before** and **VRAM after**.
+4. Choose **Save copies → Browse…** and select a separate output directory, such as `C:\Skins\Optimized`.
+5. Click **Process selected skins**. Read the report at the bottom and check the copy in the game before replacing originals.
 
 > [!TIP]
 > **Start button disabled?** Dropping a folder can fill in its parent as the output path. WTSAC skips skin folders that already exist there. Choose a new destination outside the selected skins.
+
+## Compare textures
+
+**2K BGRA8 and 4K DXT5 both use 16 MiB** for one square texture at the base level. In this example, the small “NO STEP” lettering is easier to read in 4K. DXT5 can add block artifacts to smooth shading.
+
+![Flight 11 at equal memory use, with the same lettering enlarged on both sides](docs/media/flight-11-en.png)
+
+To try this on an uncompressed 8K texture, make two copies from the original. Use **2048** with both checkboxes off, then **4096** with **Compress RGBA to DXT5** enabled. Use separate output folders. For mixed skins, compare the total estimate, which includes mipmaps.
+
+[Compare with the 8K original](docs/media/README.md) · [Download offline comparisons · EN / RU](https://github.com/Dunterbabochka/WTSAC/releases/download/v1.1.0/WTSAC-v1.1.0-comparisons.zip)
 
 ## Choose a preset
 
@@ -49,19 +57,19 @@ The preset caps the longest side and keeps the aspect ratio. Smaller textures st
 | Setting | What happens |
 | --- | --- |
 | **Default** | DXT1 stays DXT1, DXT5 stays DXT5, and uncompressed RGBA8 stays uncompressed. Both RGBA and BGRA byte layouts are supported. |
-| **Сжимать RGBA в DXT5** · Compress RGBA | Converts uncompressed textures to DXT5 even when they already fit the preset. This saves space at the cost of some detail. |
-| **Контуры: RGBA8** · Preserve edges | Applies Lanczos3 at full input resolution and saves resized textures as uncompressed RGBA8. Useful for lettering and decals. Textures that fit the limit retain their format. |
+| **Compress RGBA to DXT5** | Converts uncompressed textures to DXT5 even when they already fit the preset. Existing DXT1 and DXT5 files keep their formats. |
+| **Preserve edges: RGBA8** | Applies Lanczos3 at full input resolution and saves resized textures as uncompressed RGBA8. Useful for lettering and decals. Textures that fit the limit retain their format. |
 
 WTSAC filters the color and alpha channels independently to preserve RGB data under fully transparent pixels. It rebuilds existing mip chains up to the number of levels the new dimensions allow. Yellow rows indicate unsupported formats or damaged DDS headers. Hover for details. WTSAC copies these files unchanged.
 
 ## Keep your originals
 
-**Копии** writes to a separate destination. **Заменить на месте** replaces each selected folder after confirmation. The default backup is a ZIP in `WTSAC_Backup` next to the original skin. You can also choose a full folder copy or disable backups.
+**Save copies** writes to a separate destination. **Replace in place** replaces each selected folder after confirmation. The default backup is a ZIP in `WTSAC_Backup` next to the original skin. You can also choose a full folder copy or disable backups.
 
 Before replacement, WTSAC stages the result, decodes converted textures, compares copied files and verifies the backup against the originals. If installation fails, it attempts to restore the original folder. Check the log for recovery paths.
 
 - **Restore a skin** by extracting the ZIP to a temporary directory, moving the current skin aside and putting the original folder back under its original name.
-- **Cancel a batch** with **Отмена**. Pending work stops and active operations finish or stop at a checkpoint. Completed skins remain on disk.
+- **Cancel a batch** with **Cancel**. Pending work stops and active operations finish or stop at a checkpoint. Completed skins remain on disk.
 - **Keep folders local.** WTSAC rejects symbolic links and junctions inside a skin.
 
 ## Performance
@@ -110,6 +118,8 @@ The self-test uses temporary files to exercise the interface, DDS conversion and
 </details>
 
 ## Credits
+
+[Project history](CHANGELOG.md) · [Python source archive](https://github.com/Dunterbabochka/WTSAC/tree/legacy/python) · [Logo studies](docs/branding/README.md) · [Media and sample credits](docs/media/README.md)
 
 The interface uses [egui](https://github.com/emilk/egui). Texture processing uses [bcdec_rs](https://crates.io/crates/bcdec_rs), [fast_image_resize](https://crates.io/crates/fast_image_resize) and [Rayon](https://github.com/rayon-rs/rayon). WTSAC embeds Microsoft's [DirectXTex Texconv](https://github.com/microsoft/DirectXTex) for BC encoding and mipmap generation. The [DirectXTex license](vendor/DirectXTex-LICENSE.txt) is included in the Windows package.
 
