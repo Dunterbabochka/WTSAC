@@ -1,6 +1,6 @@
 //! Decode the base level, filter RGBA independently, then rebuild the DDS.
 use crate::dds::{self, Format, Settings, Spec};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use fast_image_resize::{
     CpuExtensions, FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer, images::Image,
 };
@@ -15,7 +15,10 @@ use std::{
 use tempfile::TempDir;
 
 pub fn check_cancel(cancel: &AtomicBool) -> Result<()> {
-    ensure!(!cancel.load(Ordering::Relaxed), "Обработка отменена");
+    ensure!(
+        !cancel.load(Ordering::Relaxed),
+        msg!("Обработка отменена", "Processing cancelled")
+    );
     Ok(())
 }
 
@@ -27,7 +30,7 @@ pub fn cpu_name() -> &'static str {
         CpuExtensions::Sse4_1 => "SSE4.1",
         #[cfg(target_arch = "aarch64")]
         CpuExtensions::Neon => "NEON",
-        _ => "нет поддержки",
+        _ => "Scalar",
     }
 }
 
@@ -123,7 +126,10 @@ pub fn decode(
     let mut input = File::open(path)?;
     ensure!(
         dds::read_header(&mut input)? == src,
-        "DDS изменился после сканирования"
+        msg!(
+            "DDS изменился после сканирования",
+            "DDS file changed after scanning"
+        )
     );
     let ratio = (src.w / dst.w).min(src.h / dst.h);
     let step = if settings.contours || !src.w.is_multiple_of(4) || !src.h.is_multiple_of(4) {
@@ -170,7 +176,10 @@ pub fn decode(
 pub fn write_raw(path: &Path, w: u32, h: u32, fmt: Format, pixels: &[u8]) -> Result<()> {
     ensure!(
         fmt.raw() && pixels.len() as u64 == fmt.bytes(w, h),
-        "Недопустимый размер буфера RGBA"
+        msg!(
+            "Недопустимый размер буфера RGBA",
+            "Invalid RGBA buffer size"
+        )
     );
     let mut file = File::create(path)?;
     file.write_all(&dds::raw_header(w, h, fmt))?;
@@ -193,7 +202,10 @@ impl Encoder {
     pub fn save(&self, mut image: Image<'_>, target: &Path, s: Spec, normal: bool) -> Result<()> {
         ensure!(
             (image.width(), image.height()) == (s.w, s.h),
-            "Неверные размеры результата"
+            msg!(
+                "Неверные размеры результата",
+                "Unexpected output dimensions"
+            )
         );
         if s.fmt.raw() && s.levels == 1 {
             if s.fmt == Format::Bgra {
@@ -203,7 +215,11 @@ impl Encoder {
             }
             return write_raw(target, s.w, s.h, s.fmt, image.buffer());
         }
-        let work = tempfile::tempdir_in(target.parent().context("Нет папки назначения")?)?;
+        let work = tempfile::tempdir_in(
+            target
+                .parent()
+                .ok_or_else(|| msg!("Нет папки назначения", "Missing destination folder"))?,
+        )?;
         let source = work.path().join("texture.dds");
         let out = work.path().join("output");
         fs::create_dir(&out)?;
@@ -236,10 +252,12 @@ impl Encoder {
         if normal && !s.fmt.raw() {
             command.args(["-bc", "u"]);
         }
-        let result = command
-            .arg("texture.dds")
-            .output()
-            .context("Не удалось запустить DirectXTex")?;
+        let result = command.arg("texture.dds").output().map_err(|e| {
+            msg!(
+                "Не удалось запустить DirectXTex: {e}",
+                "Failed to launch DirectXTex: {e}"
+            )
+        })?;
         ensure!(
             result.status.success(),
             "DirectXTex ({format}): {} {}",
@@ -261,7 +279,10 @@ impl Encoder {
         }
         ensure!(
             dds::inspect(&encoded)? == s,
-            "Неверный формат результата DirectXTex"
+            msg!(
+                "Неверный формат результата DirectXTex",
+                "Unexpected DirectXTex output format"
+            )
         );
         fs::rename(encoded, target)?;
         Ok(())

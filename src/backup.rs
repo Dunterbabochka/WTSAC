@@ -1,10 +1,11 @@
 //! Verification and reversible installation. Never put the displaced original
 //! inside an auto-deleted TempDir.
 use crate::{
+    i18n::{Lang, Text},
     pixels::check_cancel,
     tree::{self, Tree, display},
 };
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Result, bail, ensure};
 use std::{
     fs::{self, File},
     io::{Read, Write},
@@ -20,11 +21,11 @@ pub enum Backup {
     None,
 }
 impl Backup {
-    pub fn label(self) -> &'static str {
+    pub fn label(self, lang: Lang) -> &'static str {
         match self {
             Self::Zip => "ZIP",
-            Self::Folder => "Папка",
-            Self::None => "Без копии",
+            Self::Folder => lang.t("Папка", "Folder"),
+            Self::None => lang.t("Без копии", "None"),
         }
     }
 }
@@ -39,13 +40,23 @@ pub fn compare(path: &Path, mut other: impl Read, cancel: &AtomicBool) -> Result
         if n == 0 {
             ensure!(
                 other.read(&mut b)? == 0,
-                "Лишние данные в копии {}",
-                display(path)
+                msg!(
+                    "Лишние данные в копии {}",
+                    "Unexpected extra data in the copy of {}",
+                    display(path)
+                )
             );
             break;
         }
         other.read_exact(&mut b[..n])?;
-        ensure!(a[..n] == b[..n], "Копия отличается от {}", display(path));
+        ensure!(
+            a[..n] == b[..n],
+            msg!(
+                "Копия отличается от {}",
+                "Copy differs from {}",
+                display(path)
+            )
+        );
     }
     Ok(())
 }
@@ -84,12 +95,19 @@ fn zip_tree(
     cancel: &AtomicBool,
     tick: &dyn Fn(&Path),
 ) -> Result<()> {
-    let top = root.file_name().context("Нет имени скина")?;
+    let top = root
+        .file_name()
+        .ok_or_else(|| msg!("Нет имени скина", "Missing skin name"))?;
     let archive_name = |path: &Path| -> Result<String> {
         Ok(Path::new(top)
             .join(path)
             .to_str()
-            .context("Имя файла не представимо в ZIP")?
+            .ok_or_else(|| {
+                msg!(
+                    "Имя файла не представимо в ZIP",
+                    "Filename cannot be stored in a ZIP file"
+                )
+            })?
             .replace('\\', "/"))
     };
     let mut archive = ZipWriter::new(File::create_new(target)?);
@@ -122,11 +140,14 @@ fn zip_tree(
     let mut zip = ZipArchive::new(File::open(target)?)?;
     ensure!(
         zip.len() == 1 + tree.dirs.len() + tree.files.len(),
-        "Неверное число записей ZIP"
+        msg!("Неверное число записей ZIP", "Incorrect ZIP entry count")
     );
     for file in &tree.files {
         let item = zip.by_name(&archive_name(&file.path)?)?;
-        ensure!(item.size() == file.len, "Неверный размер файла в ZIP");
+        ensure!(
+            item.size() == file.len,
+            msg!("Неверный размер файла в ZIP", "Incorrect file size in ZIP")
+        );
         compare(&root.join(&file.path), item, cancel)?;
     }
     Ok(())
@@ -154,30 +175,61 @@ pub fn make(
         tree::name(work),
         suffix
     );
-    let final_path = work.parent().context("Нет папки Backup")?.join(filename);
-    ensure!(!final_path.try_exists()?, "Имя резервной копии занято");
+    let final_path = work
+        .parent()
+        .ok_or_else(|| msg!("Нет папки Backup", "Missing backup folder"))?
+        .join(filename);
+    ensure!(
+        !final_path.try_exists()?,
+        msg!("Имя резервной копии занято", "Backup name already in use")
+    );
     fs::rename(target, &final_path)?;
     Ok(Some(final_path))
 }
 
-pub fn install(root: &Path, stage: &Path, hold: &Path, tree: &Tree) -> Result<Option<String>> {
-    ensure!(!hold.try_exists()?, "Место для оригинала занято");
-    fs::rename(root, hold).context("Не удалось переместить оригинал")?;
+pub fn install(root: &Path, stage: &Path, hold: &Path, tree: &Tree) -> Result<Option<Text>> {
+    ensure!(
+        !hold.try_exists()?,
+        msg!(
+            "Место для оригинала занято",
+            "The original folder's temporary location is already occupied"
+        )
+    );
+    fs::rename(root, hold).map_err(|e| {
+        msg!(
+            "Не удалось переместить оригинал: {e}",
+            "Could not move original: {e}"
+        )
+    })?;
     if let Err(error) = fs::rename(stage, root) {
         if let Err(rollback) = fs::rename(hold, root) {
             let recovery = copy_tree(hold, root, tree, &AtomicBool::new(false), &|_| {});
             let status = match recovery {
-                Ok(()) => "Скин восстановлен копированием".to_owned(),
-                Err(e) => format!("Ошибка восстановления: {e}"),
+                Ok(()) => msg!("Скин восстановлен копированием", "Skin restored by copying"),
+                Err(e) => Text::error(&e).prefix("Ошибка восстановления: ", "Recovery failed: "),
             };
-            bail!(
-                "Замена: {error}. Возврат: {rollback}. {status}. Оригинал сохранён: {}",
-                display(hold)
-            );
+            let original = display(hold);
+            bail!(Text::new(
+                format!(
+                    "Замена: {error}. Возврат: {rollback}. {}. Оригинал сохранён: {original}",
+                    status.get(Lang::Ru)
+                ),
+                format!(
+                    "Replacement: {error}. Rollback: {rollback}. {}. Original kept at {original}",
+                    status.get(Lang::En)
+                ),
+            ));
         }
-        bail!("Замена отменена, оригинал возвращён: {error}");
+        bail!(msg!(
+            "Замена отменена, оригинал возвращён: {error}",
+            "Replacement cancelled, original restored: {error}"
+        ));
     }
-    Ok(fs::remove_dir_all(hold)
-        .err()
-        .map(|e| format!("Старая папка осталась в {}: {e}", display(hold))))
+    Ok(fs::remove_dir_all(hold).err().map(|e| {
+        msg!(
+            "Старая папка осталась в {}: {e}",
+            "Old folder retained at {}: {e}",
+            display(hold)
+        )
+    }))
 }

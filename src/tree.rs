@@ -41,8 +41,11 @@ pub fn check_dir(path: &Path) -> Result<()> {
     let meta = fs::symlink_metadata(path)?;
     ensure!(
         meta.is_dir() && !link(&meta),
-        "Недопустимая папка или ссылка: {}",
-        display(path)
+        msg!(
+            "Недопустимая папка или ссылка: {}",
+            "Invalid folder or link: {}",
+            display(path)
+        )
     );
     Ok(())
 }
@@ -75,12 +78,26 @@ pub fn manifest(root: &Path) -> Result<Tree> {
         let entry = entry?;
         let path = entry.path();
         let meta = fs::symlink_metadata(path)?;
-        ensure!(!link(&meta), "Ссылка в папке скина: {}", display(path));
+        ensure!(
+            !link(&meta),
+            msg!(
+                "Ссылка в папке скина: {}",
+                "Link inside skin folder: {}",
+                display(path)
+            )
+        );
         let path = path.strip_prefix(root)?.to_owned();
         if meta.is_dir() {
             tree.dirs.push(path);
         } else {
-            ensure!(meta.is_file(), "Необычный тип файла: {}", display(&path));
+            ensure!(
+                meta.is_file(),
+                msg!(
+                    "Необычный тип файла: {}",
+                    "Unexpected file type: {}",
+                    display(&path)
+                )
+            );
             tree.files.push(Entry {
                 path,
                 len: meta.len(),
@@ -96,8 +113,11 @@ pub fn scan(root: &Path) -> Result<Skin> {
     let root = root.canonicalize()?;
     ensure!(
         !in_backup(&root) && root.parent().is_some(),
-        "Недопустимый путь скина: {}",
-        display(&root)
+        msg!(
+            "Недопустимый путь скина: {}",
+            "Invalid skin path: {}",
+            display(&root)
+        )
     );
     let tree = manifest(&root)?;
     let textures: Vec<_> = tree
@@ -105,12 +125,19 @@ pub fn scan(root: &Path) -> Result<Skin> {
         .into_iter()
         .filter(|f| ext(&f.path, "dds") && !in_backup(&f.path))
         .map(|f| Texture {
-            spec: dds::inspect(&root.join(&f.path)).map_err(|e| e.to_string()),
+            spec: dds::inspect(&root.join(&f.path)).map_err(|e| crate::i18n::Text::error(&e)),
             path: f.path,
             len: f.len,
         })
         .collect();
-    ensure!(!textures.is_empty(), "В папке нет DDS: {}", display(&root));
+    ensure!(
+        !textures.is_empty(),
+        msg!(
+            "В папке нет DDS: {}",
+            "No DDS files in folder: {}",
+            display(&root)
+        )
+    );
     Ok(Skin { root, textures })
 }
 
@@ -137,21 +164,32 @@ pub fn discover(path: &Path, parent: bool) -> Result<Vec<PathBuf>> {
 // Resolve existing ancestors before creating anything. A junction or '..' in the
 // output path must not cause temporary files to appear inside a source skin.
 pub fn output_path(path: &Path, sources: &[PathBuf]) -> Result<PathBuf> {
-    ensure!(!path.as_os_str().is_empty(), "Выберите папку результата");
+    ensure!(
+        !path.as_os_str().is_empty(),
+        msg!("Выберите папку результата", "Choose an output folder")
+    );
     let absolute = std::path::absolute(path)?;
     let mut existing = absolute.as_path();
     while !existing.try_exists()? {
-        existing = existing.parent().context("Нет родительской папки")?;
+        existing = existing
+            .parent()
+            .ok_or_else(|| msg!("Нет родительской папки", "Missing parent folder"))?;
     }
-    ensure!(existing.is_dir(), "Путь не является папкой");
+    ensure!(
+        existing.is_dir(),
+        msg!("Путь не является папкой", "The path is not a folder")
+    );
     let target = existing
         .canonicalize()?
         .join(absolute.strip_prefix(existing)?);
     for root in sources {
         ensure!(
             !target.starts_with(root),
-            "Папка результата внутри скина «{}»",
-            name(root)
+            msg!(
+                "Папка результата внутри скина «{}»",
+                "The output folder is inside the skin “{}”",
+                name(root)
+            )
         );
     }
     Ok(target)

@@ -1,8 +1,10 @@
 mod tables;
+mod titlebar;
 use crate::{
     backup::Backup,
     dds::Settings,
     engine::{self, Event, Mode},
+    i18n::{Lang, Text},
     pixels,
     tree::{self, Skin},
 };
@@ -16,30 +18,14 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use tables::mib;
 
 const TEXT: Color32 = Color32::from_rgb(227, 235, 245);
 const MUTED: Color32 = Color32::from_rgb(151, 172, 194);
 const BLUE: Color32 = Color32::from_rgb(104, 194, 255);
 const WARN: Color32 = Color32::from_rgb(255, 191, 114);
 
-fn emblem(ui: &Ui, c: egui::Pos2, r: f32) {
-    let paint = ui.painter();
-    for (dy, color) in [
-        (0.48, Color32::from_rgb(28, 92, 155)),
-        (0., Color32::from_rgb(42, 141, 217)),
-        (-0.48, BLUE),
-    ] {
-        let points = [(-1., 0.), (0., -0.48), (1., 0.), (0., 0.48)]
-            .into_iter()
-            .map(|(x, y)| c + egui::vec2(x * r, (y + dy) * r))
-            .collect();
-        paint.add(egui::Shape::convex_polygon(
-            points,
-            color,
-            egui::Stroke::NONE,
-        ));
-    }
+fn icon() -> egui::IconData {
+    eframe::icon_data::from_png_bytes(include_bytes!("../assets/wtsac.png")).expect("WTSAC icon")
 }
 
 struct Item {
@@ -61,6 +47,7 @@ struct Task {
 }
 
 pub struct App {
+    logo: std::cell::OnceCell<egui::TextureHandle>,
     items: Vec<Item>,
     current: usize,
     settings: Settings,
@@ -70,13 +57,15 @@ pub struct App {
     confirm: bool,
     task: Option<Task>,
     progress: f32,
-    status: String,
-    log: Vec<String>,
+    lang: Lang,
+    status: Text,
+    log: Vec<Text>,
 }
 
 impl Default for App {
     fn default() -> Self {
         Self {
+            logo: Default::default(),
             items: vec![],
             current: 0,
             settings: Settings::default(),
@@ -86,12 +75,27 @@ impl Default for App {
             confirm: false,
             task: None,
             progress: 0.,
-            status: "Готово к работе".into(),
+            lang: Lang::default(),
+            status: msg!("Готово к работе", "Ready"),
             log: vec![],
         }
     }
 }
 impl App {
+    fn emblem(&self, ui: &Ui, center: egui::Pos2, size: f32) {
+        let texture = self.logo.get_or_init(|| {
+            let icon = icon();
+            let dimensions = [icon.width as usize, icon.height as usize];
+            ui.ctx().load_texture(
+                "WTSAC",
+                egui::ColorImage::from_rgba_unmultiplied(dimensions, &icon.rgba),
+                egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear)),
+            )
+        });
+        let rect = egui::Rect::from_center_size(center, egui::Vec2::splat(size));
+        egui::Image::new(texture).paint_at(ui, rect);
+    }
+
     fn selected(&self) -> Vec<PathBuf> {
         self.items
             .iter()
@@ -108,7 +112,7 @@ impl App {
             let folders = match tree::discover(&path, parent) {
                 Ok(folders) => folders,
                 Err(e) => {
-                    self.log.push(format!("{} — {e}", tree::display(&path)));
+                    self.log.push(file_error(&path, &e));
                     continue;
                 }
             };
@@ -130,19 +134,22 @@ impl App {
                             });
                         }
                     }
-                    Err(e) => self.log.push(format!("{} — {e}", tree::display(&folder))),
+                    Err(e) => self.log.push(file_error(&folder, &e)),
                 }
             }
             if !found {
-                self.log
-                    .push(format!("Нет скинов с DDS в {}", tree::display(&path)));
+                self.log.push(msg!(
+                    "Нет скинов с DDS в {}",
+                    "No skins with DDS files in {}",
+                    tree::display(&path)
+                ));
             }
         }
         let count = self.items.len() - old;
         if count > 0 {
             self.current = self.items.len() - 1;
             self.progress = 0.;
-            self.status = format!("Добавлено скинов: {count}");
+            self.status = msg!("Добавлено скинов: {count}", "Skins added: {count}");
             self.log.push(self.status.clone());
         }
     }
@@ -165,7 +172,7 @@ impl App {
             errors: 0,
             start: Instant::now(),
         });
-        self.status = "Подготовка…".into();
+        self.status = msg!("Подготовка…", "Preparing…");
         self.progress = 0.;
         std::thread::spawn(move || {
             let result = engine::run(&roots, mode, settings, &cancel, |event| {
@@ -182,31 +189,37 @@ impl App {
         let cancelled = task.cancel.load(Ordering::Relaxed);
         if ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.log.push(
-                "Перед закрытием нажмите «Отмена» и дождитесь завершения активных задач.".into(),
-            );
+            self.close_blocked();
         }
         loop {
             let event = match task.messages.try_recv() {
                 Ok(Message::Event(ev)) => ev,
                 Ok(Message::End(result)) => {
                     if let Err(e) = result {
-                        self.log.push(format!("Ошибка: {e:#}"));
+                        self.log.push(Text::error(&e).prefix("Ошибка: ", "Error: "));
                         task.errors += 1;
                     }
                     self.status = if cancelled {
-                        "Обработка отменена".into()
+                        msg!("Обработка отменена", "Processing cancelled")
                     } else if task.errors > 0 {
-                        format!("Ошибок: {}. Подробности в журнале", task.errors)
+                        msg!(
+                            "Ошибок: {}. Подробности в журнале",
+                            "Errors: {}. See the log for details",
+                            task.errors
+                        )
                     } else {
                         self.progress = 1.;
-                        format!("Готово за {:.2} с", task.start.elapsed().as_secs_f64())
+                        let seconds = task.start.elapsed().as_secs_f64();
+                        msg!("Готово за {seconds:.2} с", "Finished in {seconds:.2} s")
                     };
                     self.log.push(self.status.clone());
                     return;
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
-                    self.status = "Рабочий поток остановился с ошибкой".into();
+                    self.status = msg!(
+                        "Рабочий поток остановился с ошибкой",
+                        "Worker stopped unexpectedly"
+                    );
                     self.log.push(self.status.clone());
                     return;
                 }
@@ -214,12 +227,18 @@ impl App {
             };
             match event {
                 Event::Started(threads, memory) => {
-                    let simd = if self.settings.simd {
-                        pixels::cpu_name()
-                    } else {
-                        "выкл."
+                    let skins = task.roots.len();
+                    let simd = |l: Lang| {
+                        if self.settings.simd {
+                            pixels::cpu_name()
+                        } else {
+                            l.t("выкл.", "off")
+                        }
                     };
-                    self.log.push(format!("Скинов: {}   ·   Потоков: {threads}   ·   SIMD: {simd}   ·   Бюджет памяти: {memory} МиБ",task.roots.len()));
+                    self.log.push(Text::new(
+                        format!("Скинов: {skins}   ·   Потоков: {threads}   ·   SIMD: {}   ·   Бюджет памяти: {memory} МиБ", simd(Lang::Ru)),
+                        format!("Skins: {skins}   ·   Threads: {threads}   ·   SIMD: {}   ·   Memory budget: {memory} MiB", simd(Lang::En)),
+                    ));
                 }
                 Event::Progress(i, f, text) => {
                     task.fractions[i] = task.fractions[i].max(f);
@@ -231,18 +250,26 @@ impl App {
                     match result {
                         Err(e) => {
                             task.errors += 1;
-                            self.log.push(format!("{} — {e:#}", tree::name(root)));
+                            let file = format!("{} — ", tree::name(root));
+                            self.log.push(Text::error(&e).prefix(&file, &file));
                         }
                         Ok(report) => {
                             let action = if report.skipped {
-                                "Пропущено".into()
+                                msg!("Пропущено", "Skipped")
                             } else {
-                                format!("Изменено DDS: {}", report.changed)
+                                msg!("Изменено DDS: {}", "DDS files changed: {}", report.changed)
                             };
-                            self.log
-                                .push(format!("{action}   ·   {}", tree::display(&report.dest)));
+                            let dest = tree::display(&report.dest);
+                            self.log.push(Text::new(
+                                format!("{}   ·   {dest}", action.get(Lang::Ru)),
+                                format!("{}   ·   {dest}", action.get(Lang::En)),
+                            ));
                             if let Some(path) = report.backup {
-                                self.log.push(format!("Backup: {}", tree::display(&path)));
+                                self.log.push(msg!(
+                                    "Резервная копия: {}",
+                                    "Backup: {}",
+                                    tree::display(&path)
+                                ));
                             }
                             self.log.extend(report.warnings);
                             if self.replace {
@@ -252,9 +279,10 @@ impl App {
                                     {
                                         match tree::scan(&item.skin.root) {
                                             Ok(skin) => item.skin = skin,
-                                            Err(e) => self
-                                                .log
-                                                .push(format!("Не удалось обновить таблицу: {e}")),
+                                            Err(e) => self.log.push(Text::error(&e).prefix(
+                                                "Не удалось обновить таблицу: ",
+                                                "Could not refresh the table: ",
+                                            )),
                                         }
                                     }
                                 }
@@ -266,16 +294,24 @@ impl App {
         }
         self.progress = task.fractions.iter().sum::<f32>() / task.fractions.len() as f32;
         if cancelled {
-            self.status = "Остановка активных задач…".into();
+            self.status = msg!("Остановка активных задач…", "Stopping active tasks…");
         }
         ctx.request_repaint_after(Duration::from_millis(50));
         self.task = Some(task);
     }
 
+    fn close_blocked(&mut self) {
+        self.log.push(msg!(
+            "Перед закрытием нажмите «Отмена» и дождитесь завершения активных задач.",
+            "Click Cancel and wait for active tasks to finish before closing."
+        ));
+    }
+
     fn options(&mut self, ui: &mut Ui) {
+        let l = self.lang;
         ui.spacing_mut().item_spacing.y = 9.;
-        ui.heading("Обработка");
-        ui.label(RichText::new("Максимальная сторона, px").color(MUTED));
+        ui.heading(l.t("Обработка", "Processing"));
+        ui.label(RichText::new(l.t("Максимальная сторона, px", "Longest side, px")).color(MUTED));
         ui.horizontal(|ui| {
             for n in [4096, 2048, 1024] {
                 let button = egui::Button::new(n.to_string()).selected(self.settings.limit == n);
@@ -286,25 +322,38 @@ impl App {
         });
         ui.add_enabled(
             !self.settings.contours,
-            egui::Checkbox::new(&mut self.settings.compress, "Сжимать RGBA в DXT5"),
+            egui::Checkbox::new(
+                &mut self.settings.compress,
+                l.t("Сжимать RGBA в DXT5", "Compress RGBA to DXT5"),
+            ),
         );
-        if ui.checkbox(&mut self.settings.contours,"Контуры: RGBA8").on_hover_text(
-            "Ланцош по полному разрешению. Уменьшенные текстуры сохраняются без блочного сжатия и занимают больше VRAM.").changed() && self.settings.contours {
-            self.settings.compress=false;
+        let contours = ui.checkbox(
+            &mut self.settings.contours,
+            l.t("Контуры: RGBA8", "Preserve edges: RGBA8"),
+        ).on_hover_text(l.t(
+            "Ланцош по полному разрешению. Уменьшенные текстуры сохраняются без блочного сжатия и занимают больше VRAM.",
+            "Apply Lanczos at full resolution. Resized textures stay uncompressed and use more VRAM.",
+        ));
+        if contours.changed() && self.settings.contours {
+            self.settings.compress = false;
         }
         ui.separator();
-        ui.heading("Производительность");
+        ui.heading(l.t("Производительность", "Performance"));
         ui.horizontal(|ui| {
-            ui.label("Потоки");
+            ui.label(l.t("Потоки", "Threads"));
             egui::ComboBox::from_id_salt("workers")
                 .width(155.)
                 .selected_text(if self.settings.workers == 0 {
-                    format!("Авто ({})", engine::workers(self.settings))
+                    format!(
+                        "{} ({})",
+                        l.t("Авто", "Auto"),
+                        engine::workers(self.settings)
+                    )
                 } else {
                     self.settings.workers.to_string()
                 })
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.settings.workers, 0, "Авто");
+                    ui.selectable_value(&mut self.settings.workers, 0, l.t("Авто", "Auto"));
                     for n in 1..=engine::max_workers() {
                         ui.selectable_value(&mut self.settings.workers, n, n.to_string());
                     }
@@ -314,38 +363,51 @@ impl App {
             &mut self.settings.simd,
             format!("SIMD  ·  {}", pixels::cpu_name()),
         )
-        .on_hover_text(
+        .on_hover_text(l.t(
             "Ускорение фильтрации пикселей. Инструкции процессора определяются автоматически.",
-        );
+            "Speed up pixel filtering using automatically detected CPU instructions.",
+        ));
         ui.separator();
-        ui.heading("Сохранение");
+        ui.heading(l.t("Сохранение", "Save mode"));
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.replace, false, "Копии");
-            ui.selectable_value(&mut self.replace, true, "Заменить на месте");
+            ui.selectable_value(&mut self.replace, false, l.t("Копии", "Save copies"));
+            ui.selectable_value(
+                &mut self.replace,
+                true,
+                l.t("Заменить на месте", "Replace in place"),
+            );
         });
         if self.replace {
-            ui.label("Резервная копия");
+            ui.label(l.t("Резервная копия", "Backup"));
             ui.horizontal(|ui| {
                 for mode in [Backup::Zip, Backup::Folder, Backup::None] {
-                    ui.selectable_value(&mut self.backup, mode, mode.label());
+                    ui.selectable_value(&mut self.backup, mode, mode.label(l));
                 }
             });
             let note = if self.backup == Backup::None {
-                "Оригиналы будут заменены без резервной копии."
+                l.t(
+                    "Оригиналы будут заменены без резервной копии.",
+                    "Originals will be replaced without a backup.",
+                )
             } else {
-                "Оригиналы будут сохранены в WTSAC_Backup рядом со скином."
+                l.t(
+                    "Оригиналы будут сохранены в WTSAC_Backup рядом со скином.",
+                    "Originals will be saved in WTSAC_Backup next to each skin.",
+                )
             };
             ui.colored_label(WARN, note);
         } else {
             ui.horizontal(|ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.output)
-                        .desired_width(181.)
-                        .hint_text("Папка результата"),
+                        .desired_width((ui.available_width() - 92.).max(60.))
+                        .hint_text(l.t("Папка результата", "Output folder")),
                 )
                 .on_hover_text(&self.output);
-                if ui.button("Обзор…").clicked()
-                    && let Some(p) = rfd::FileDialog::new().pick_folder()
+                if ui.button(l.t("Обзор…", "Browse…")).clicked()
+                    && let Some(p) = rfd::FileDialog::new()
+                        .set_title(l.t("Выберите папку результата", "Choose an output folder"))
+                        .pick_folder()
                 {
                     self.output = tree::display(&p);
                 }
@@ -368,29 +430,41 @@ impl App {
         }
         ui.columns(2, |cols| {
             for (ui, (label, bytes, color)) in cols.iter_mut().zip([
-                ("VRAM до", before, TEXT),
-                ("VRAM после", after, BLUE),
+                (l.t("VRAM до", "VRAM before"), before, TEXT),
+                (l.t("VRAM после", "VRAM after"), after, BLUE),
             ]) {
                 ui.label(RichText::new(label).color(MUTED)).on_hover_text(
-                    "Расчёт включает mipmap известных форматов. Расход памяти в игре может отличаться.",
+                    l.t("Расчёт включает mipmap известных форматов. Расход памяти в игре может отличаться.", "Estimates include mipmaps for supported formats. Actual in-game usage may vary."),
                 );
-                ui.label(RichText::new(mib(bytes)).size(17.).color(color));
+                ui.label(RichText::new(l.mib(bytes)).size(17.).color(color));
             }
         });
-        ui.label(format!("Будут изменены: {changed}"));
         ui.label(format!(
-            "Выбрано скинов: {}  ·  DDS: {count}",
+            "{}: {changed}",
+            l.t("Будут изменены", "Textures to change")
+        ));
+        ui.label(format!(
+            "{}: {}  ·  DDS: {count}",
+            l.t("Выбрано скинов", "Selected skins"),
             self.selected().len()
         ));
         if warnings > 0 {
             ui.colored_label(
                 WARN,
-                format!("Без обработки: {warnings}. Причина при наведении на строку."),
+                format!(
+                    "{}: {warnings}. {}",
+                    l.t("Без обработки", "Unchanged"),
+                    l.t(
+                        "Причина при наведении на строку.",
+                        "Hover over a row to see why."
+                    )
+                ),
             );
         }
     }
 
     fn destination(&self) -> (bool, String) {
+        let l = self.lang;
         let paths = self.selected();
         if paths.is_empty() {
             return (false, String::new());
@@ -399,11 +473,15 @@ impl App {
             return (true, String::new());
         }
         if self.output.trim().is_empty() {
-            return (false, "Выберите папку результата".into());
+            return (
+                false,
+                l.t("Выберите папку результата", "Choose an output folder")
+                    .into(),
+            );
         }
         let out = match tree::output_path(std::path::Path::new(self.output.trim()), &paths) {
             Ok(p) => p,
-            Err(e) => return (false, e.to_string()),
+            Err(e) => return (false, Text::error(&e).get(l).to_owned()),
         };
         let skipped = paths
             .iter()
@@ -413,7 +491,15 @@ impl App {
             return (
                 skipped < paths.len(),
                 format!(
-                    "Уже существуют и будут пропущены: {skipped}. Выберите другую папку или замену на месте."
+                    "{}: {skipped}. {}",
+                    l.t(
+                        "Уже существуют и будут пропущены",
+                        "Existing folders to skip"
+                    ),
+                    l.t(
+                        "Выберите другую папку или замену на месте.",
+                        "Choose another folder or replace in place."
+                    )
                 ),
             );
         }
@@ -421,13 +507,18 @@ impl App {
     }
 
     fn confirmation(&mut self, ctx: &egui::Context) {
+        let l = self.lang;
         let mut accept = false;
         let mut dismiss = false;
         let response = egui::Modal::new("confirm".into()).show(ctx, |ui| {
             ui.set_width(510.);
-            ui.heading("Заменить исходные скины?");
+            ui.heading(l.t("Заменить исходные скины?", "Replace the original skins?"));
             let paths = self.selected();
-            ui.label(format!("Папок для замены: {}", paths.len()));
+            ui.label(format!(
+                "{}: {}",
+                l.t("Папок для замены", "Folders to replace"),
+                paths.len()
+            ));
             egui::ScrollArea::vertical()
                 .max_height(180.)
                 .show(ui, |ui| {
@@ -437,28 +528,30 @@ impl App {
                 });
             ui.separator();
             let s = self.settings;
-            let yes = |v: bool| if v { "да" } else { "нет" };
+            let yes = |v: bool| if v { l.t("да", "yes") } else { l.t("нет", "no") };
             ui.label(format!(
-                "{} px   ·   Контуры RGBA8: {}   ·   RGBA в DXT5: {}",
-                s.limit,
-                yes(s.contours),
+                "{} px   ·   {}: {}   ·   {}: {}",
+                s.limit, l.t("Контуры RGBA8", "Preserve edges"),
+                yes(s.contours), l.t("RGBA в DXT5", "RGBA to DXT5"),
                 yes(s.compress)
             ));
             if self.backup == Backup::None {
                 ui.colored_label(
                     WARN,
-                    "Резервная копия отключена. Восстановить оригиналы из программы не получится.",
+                    l.t("Резервная копия отключена. Восстановить оригиналы из программы не получится.", "Backups are off. WTSAC cannot restore the originals once they are replaced."),
                 );
             } else {
                 ui.label(format!(
-                    "Backup ({}) в WTSAC_Backup рядом с каждым скином",
-                    self.backup.label()
+                    "{} ({}) {}",
+                    l.t("Резервная копия", "Backup"),
+                    self.backup.label(l),
+                    l.t("в WTSAC_Backup рядом с каждым скином", "in WTSAC_Backup next to each skin")
                 ));
             }
             ui.horizontal(|ui| {
-                dismiss = ui.button("Отмена").clicked();
+                dismiss = ui.button(l.t("Отмена", "Cancel")).clicked();
                 accept = ui
-                    .button(RichText::new("Заменить оригиналы").color(WARN))
+                    .button(RichText::new(l.t("Заменить оригиналы", "Replace originals")).color(WARN))
                     .clicked();
             });
         });
@@ -483,31 +576,8 @@ impl App {
         if !dropped.is_empty() {
             self.add(dropped, false, true);
         }
-        egui::TopBottomPanel::top("top")
-            .frame(panel())
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    let (rect, _) =
-                        ui.allocate_exact_size(egui::vec2(34., 38.), egui::Sense::hover());
-                    emblem(ui, rect.center(), 15.);
-                    ui.label(RichText::new("WTSAC").size(23.).strong());
-                    ui.label(RichText::new("Скины War Thunder").color(MUTED).size(16.));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.add_enabled_ui(!busy, |ui| {
-                            if ui.button("Добавить папку со скинами").clicked()
-                                && let Some(p) = rfd::FileDialog::new().pick_folder()
-                            {
-                                self.add(vec![p], true, false);
-                            }
-                            if ui.button("+  Добавить скин").clicked()
-                                && let Some(p) = rfd::FileDialog::new().pick_folders()
-                            {
-                                self.add(p, false, false);
-                            }
-                        });
-                    });
-                });
-            });
+        self.titlebar(ctx);
+        let l = self.lang;
         egui::TopBottomPanel::bottom("bottom")
             .resizable(true)
             .default_height(126.)
@@ -520,7 +590,7 @@ impl App {
                             .desired_width(220.)
                             .show_percentage(),
                     );
-                    ui.add(egui::Label::new(&self.status).truncate());
+                    ui.add(egui::Label::new(self.status.get(l)).truncate());
                 });
                 ui.separator();
                 if self.log.len() > 1000 {
@@ -531,10 +601,16 @@ impl App {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         if self.log.is_empty() {
-                            ui.colored_label(MUTED, "Здесь появится отчёт об обработке.");
+                            ui.colored_label(
+                                MUTED,
+                                l.t(
+                                    "Здесь появится отчёт об обработке.",
+                                    "Processing results will appear here.",
+                                ),
+                            );
                         }
                         for text in &self.log {
-                            ui.label(RichText::new(text).size(13.).color(MUTED));
+                            ui.label(RichText::new(text.get(l)).size(13.).color(MUTED));
                         }
                     });
             });
@@ -551,16 +627,16 @@ impl App {
                     let width = ui.available_width();
                     if let Some(task) = &self.task {
                         if ui
-                            .add_sized([width, 40.], egui::Button::new("Отмена"))
+                            .add_sized([width, 40.], egui::Button::new(l.t("Отмена", "Cancel")))
                             .clicked()
                         {
                             task.cancel.store(true, Ordering::Relaxed);
                         }
                     } else {
                         let text = if self.replace {
-                            "Заменить выбранные скины"
+                            l.t("Заменить выбранные скины", "Replace selected skins")
                         } else {
-                            "Обработать выбранные скины"
+                            l.t("Обработать выбранные скины", "Process selected skins")
                         };
                         let button =
                             egui::Button::new(RichText::new(text).color(Color32::WHITE).size(15.))
@@ -600,6 +676,11 @@ impl App {
     }
 }
 
+fn file_error(path: &std::path::Path, err: &anyhow::Error) -> Text {
+    let path = format!("{} — ", tree::display(path));
+    Text::error(err).prefix(&path, &path)
+}
+
 fn panel() -> egui::Frame {
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(16, 12))
@@ -609,7 +690,16 @@ fn panel() -> egui::Frame {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        let previous = self.lang;
         self.frame(ctx);
+        if self.lang != previous
+            && let Err(e) = self.lang.save()
+        {
+            self.log.push(msg!(
+                "Не удалось сохранить язык: {e}",
+                "Could not save language preference: {e}"
+            ));
+        }
     }
 }
 
@@ -641,7 +731,9 @@ pub fn run() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1340., 860.])
             .with_min_inner_size([900., 600.])
-            .with_drag_and_drop(true),
+            .with_drag_and_drop(true)
+            .with_decorations(false)
+            .with_icon(icon()),
         ..Default::default()
     };
     eframe::run_native(
@@ -649,7 +741,10 @@ pub fn run() -> eframe::Result {
         options,
         Box::new(|cc| {
             configure(&cc.egui_ctx);
-            Ok(Box::new(App::default()))
+            Ok(Box::new(App {
+                lang: Lang::load(),
+                ..Default::default()
+            }))
         }),
     )
 }
@@ -657,46 +752,14 @@ pub fn run() -> eframe::Result {
 pub fn check() {
     let ctx = egui::Context::default();
     configure(&ctx);
-    let mut app = App::default();
-    let _ = ctx.run(Default::default(), |ctx| app.frame(ctx));
+    for lang in [Lang::Ru, Lang::En] {
+        let mut app = App {
+            lang,
+            ..Default::default()
+        };
+        let _ = ctx.run(Default::default(), |ctx| app.frame(ctx));
+    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn drag_preview_and_compact_layout() {
-        let tmp = tempfile::tempdir().unwrap();
-        let folder = tmp.path().join("Skin");
-        std::fs::create_dir(&folder).unwrap();
-        pixels::write_raw(
-            &folder.join("skin.dds"),
-            64,
-            16,
-            crate::dds::Format::Rgba,
-            &[150; 4096],
-        )
-        .unwrap();
-        let mut app = App::default();
-        app.add(vec![folder.clone(), folder.clone()], false, true);
-        assert_eq!(app.items.len(), 1);
-        assert_eq!(app.selected().len(), 1);
-        assert!(!app.destination().0);
-        app.output = tree::display(&tmp.path().join("copies"));
-        assert!(app.destination().0);
-        let ctx = egui::Context::default();
-        configure(&ctx);
-        for size in [[900., 600.], [1340., 860.]] {
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size.into())),
-                ..Default::default()
-            };
-            for replace in [false, true] {
-                app.replace = replace;
-                app.confirm = replace;
-                let output = ctx.run(input.clone(), |ctx| app.frame(ctx));
-                assert!(!output.shapes.is_empty());
-            }
-        }
-    }
-}
+mod tests;

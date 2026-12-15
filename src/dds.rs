@@ -109,57 +109,84 @@ impl Spec {
 pub struct Texture {
     pub path: PathBuf,
     pub len: u64,
-    pub spec: Result<Spec, String>,
+    pub spec: Result<Spec, crate::i18n::Text>,
 }
 
 fn parse(header: &[u8; 128], len: u64) -> Result<Spec> {
     let get = |pos: usize| u32::from_le_bytes(header[pos..pos + 4].try_into().unwrap());
     ensure!(
         &header[..4] == b"DDS " && get(4) == 124 && get(76) == 32,
-        "Некорректный заголовок DDS"
+        msg!("Некорректный заголовок DDS", "Invalid DDS header")
     );
     let (w, h) = (get(16), get(12));
     ensure!(
         (1..=32768).contains(&w) && (1..=32768).contains(&h),
-        "Недопустимое разрешение {w}×{h}"
+        msg!(
+            "Недопустимое разрешение {w}×{h}",
+            "Invalid dimensions {w}×{h}"
+        )
     );
     ensure!(
         get(112) == 0 && get(24) <= 1,
-        "Кубические и объёмные текстуры не поддерживаются"
+        msg!(
+            "Кубические и объёмные текстуры не поддерживаются",
+            "Cubemaps and volume textures are unsupported"
+        )
     );
     let levels = get(28).max(1);
-    ensure!(levels <= w.max(h).ilog2() + 1, "Некорректное число mipmap");
+    ensure!(
+        levels <= w.max(h).ilog2() + 1,
+        msg!("Некорректное число mipmap", "Invalid mipmap count")
+    );
     let flags = get(80);
     let fmt = if flags & 4 != 0 {
         match &header[84..88] {
             b"DXT1" => Format::Bc1,
             b"DXT5" => Format::Bc3,
-            code => anyhow::bail!("Не поддерживается FourCC {}", String::from_utf8_lossy(code)),
+            code => anyhow::bail!(msg!(
+                "Не поддерживается FourCC {}",
+                "Unsupported FourCC {}",
+                String::from_utf8_lossy(code)
+            )),
         }
     } else {
         ensure!(
             flags & 0x41 == 0x41 && get(88) == 32 && get(96) == 0xff00 && get(104) == 0xff000000,
-            "Не поддерживается формат RGB ({} бит)",
-            get(88)
+            msg!(
+                "Не поддерживается формат RGB ({} бит)",
+                "Unsupported RGB format ({} bit)",
+                get(88)
+            )
         );
         ensure!(
             get(8) & 8 == 0 || get(20) == 0 || get(20) == w * 4,
-            "Нестандартный шаг строки DDS"
+            msg!("Нестандартный шаг строки DDS", "Unsupported DDS row pitch")
         );
         match (get(92), get(100)) {
             (0xff, 0xff0000) => Format::Rgba,
             (0xff0000, 0xff) => Format::Bgra,
-            _ => anyhow::bail!("Нестандартные маски RGBA"),
+            _ => anyhow::bail!(msg!(
+                "Нестандартные маски RGBA",
+                "Unsupported RGBA channel masks"
+            )),
         }
     };
     let spec = Spec { w, h, fmt, levels };
-    ensure!(len >= 128 + spec.bytes(), "Данные текстуры обрезаны");
+    ensure!(
+        len >= 128 + spec.bytes(),
+        msg!("Данные текстуры обрезаны", "Truncated texture data")
+    );
     Ok(spec)
 }
 
 pub fn read_header(input: &mut File) -> Result<Spec> {
     let mut header = [0; 128];
-    input.read_exact(&mut header)?;
+    if let Err(e) = input.read_exact(&mut header) {
+        if e.kind() == std::io::ErrorKind::UnexpectedEof {
+            anyhow::bail!(msg!("Неполный заголовок DDS", "Truncated DDS header"));
+        }
+        return Err(e.into());
+    }
     parse(&header, input.metadata()?.len())
 }
 

@@ -1,8 +1,10 @@
 use super::*;
 use egui_extras::{Column, TableBuilder};
 
-pub(super) fn mib(n: u64) -> String {
-    format!("{:.1} МиБ", n as f64 / 1048576.)
+impl Lang {
+    pub(super) fn mib(self, n: u64) -> String {
+        format!("{:.1} {}", n as f64 / 1048576., self.t("МиБ", "MiB"))
+    }
 }
 
 fn head(row: &mut egui_extras::TableRow<'_, '_>, labels: &[&str]) {
@@ -20,20 +22,28 @@ fn cell(ui: &mut Ui, text: impl Into<String>, color: Color32) {
 impl App {
     pub(super) fn tables(&mut self, ui: &mut Ui) {
         let busy = self.task.is_some();
+        let l = self.lang;
         ui.horizontal(|ui| {
-            ui.heading(format!("Скины  ·  {}", self.items.len()));
+            ui.heading(format!(
+                "{}  ·  {}",
+                l.t("Скины", "Skins"),
+                self.items.len()
+            ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_enabled_ui(!busy && !self.items.is_empty(), |ui| {
-                    if ui.button("Убрать из списка").clicked() {
+                    if ui
+                        .button(l.t("Убрать из списка", "Remove from list"))
+                        .clicked()
+                    {
                         self.items.remove(self.current);
                         self.current = self.current.min(self.items.len().saturating_sub(1));
                     }
                     let all = self.items.iter().all(|i| i.checked);
                     if ui
                         .button(if all {
-                            "Снять выбор"
+                            l.t("Снять выбор", "Deselect all")
                         } else {
-                            "Выбрать все"
+                            l.t("Выбрать все", "Select all")
                         })
                         .clicked()
                     {
@@ -56,12 +66,20 @@ impl App {
                 egui::StrokeKind::Inside,
             );
             let center = rect.center();
-            emblem(ui, center - egui::vec2(0., 54.), 25.);
+            self.emblem(ui, center - egui::vec2(0., 54.), 56.);
             for (y, text, size, color) in [
-                (0., "Перетащите папки скинов в окно", 20., TEXT),
+                (
+                    0.,
+                    l.t("Перетащите папки скинов в окно", "Drop skin folders here"),
+                    20.,
+                    TEXT,
+                ),
                 (
                     32.,
-                    "Можно добавить один скин или общую папку UserSkins",
+                    l.t(
+                        "Можно добавить один скин или общую папку UserSkins",
+                        "Add a single skin or the entire UserSkins folder",
+                    ),
                     14.,
                     MUTED,
                 ),
@@ -94,7 +112,16 @@ impl App {
             .column(Column::exact(92.))
             .column(Column::remainder().clip(true))
             .header(24., |mut row| {
-                head(&mut row, &["", "Скин", "DDS", "VRAM", "Папка"])
+                head(
+                    &mut row,
+                    &[
+                        "",
+                        l.t("Скин", "Skin"),
+                        "DDS",
+                        "VRAM",
+                        l.t("Папка", "Folder"),
+                    ],
+                )
             })
             .body(|body| {
                 body.rows(28., self.items.len(), |mut row| {
@@ -118,7 +145,7 @@ impl App {
                         .filter_map(|t| t.spec.as_ref().ok())
                         .map(|s| s.bytes())
                         .sum();
-                    row.col(|ui| cell(ui, mib(vram), TEXT));
+                    row.col(|ui| cell(ui, l.mib(vram), TEXT));
                     row.col(|ui| cell(ui, tree::display(&skin.root), MUTED));
                     if row.response().clicked() {
                         self.current = index;
@@ -128,7 +155,7 @@ impl App {
         ui.add_space(12.);
         let skin = &self.items[self.current].skin;
         ui.horizontal(|ui| {
-            ui.heading("Текстуры");
+            ui.heading(l.t("Текстуры", "Textures"));
             ui.add(egui::Label::new(RichText::new(tree::name(&skin.root)).color(MUTED)).truncate());
         });
         ui.separator();
@@ -157,15 +184,15 @@ impl App {
                         head(
                             &mut row,
                             &[
-                                "DDS-файл",
-                                "Исходное",
-                                "Формат",
-                                "На диске",
+                                l.t("DDS-файл", "DDS file"),
+                                l.t("Исходное", "Original"),
+                                l.t("Формат", "Format"),
+                                l.t("На диске", "On disk"),
                                 "VRAM",
-                                "После",
-                                "Формат",
+                                l.t("После", "Output"),
+                                l.t("Формат", "Format"),
                                 "VRAM",
-                                "Действие",
+                                l.t("Действие", "Action"),
                             ],
                         )
                     })
@@ -176,26 +203,28 @@ impl App {
                                 Ok(src) => {
                                     let dst = src.plan(self.settings);
                                     let action = if dst != *src {
-                                        "Обработать"
+                                        l.t("Обработать", "Process")
                                     } else {
-                                        "Копировать"
+                                        l.t("Копировать", "Copy")
                                     };
                                     (
                                         [
                                             t.path.display().to_string(),
                                             src.size(),
                                             src.fmt.label().into(),
-                                            mib(t.len),
-                                            mib(src.bytes()),
+                                            l.mib(t.len),
+                                            l.mib(src.bytes()),
                                             dst.size(),
                                             dst.fmt.label().into(),
-                                            mib(dst.bytes()),
+                                            l.mib(dst.bytes()),
                                             action.into(),
                                         ],
                                         format!(
-                                            "{}\nMipmap до: {}   После: {}",
+                                            "{}\n{}: {}   {}: {}",
                                             t.path.display(),
+                                            l.t("Mipmap до", "Mip levels before"),
                                             src.levels,
+                                            l.t("После", "After"),
                                             dst.levels
                                         ),
                                         if dst != *src { BLUE } else { MUTED },
@@ -206,14 +235,14 @@ impl App {
                                         t.path.display().to_string(),
                                         "—".into(),
                                         "—".into(),
-                                        mib(t.len),
+                                        l.mib(t.len),
                                         "—".into(),
                                         "—".into(),
                                         "—".into(),
                                         "—".into(),
-                                        "Без правки".into(),
+                                        l.t("Без правки", "Unchanged").into(),
                                     ],
-                                    e.clone(),
+                                    e.get(l).to_owned(),
                                     WARN,
                                 ),
                             };

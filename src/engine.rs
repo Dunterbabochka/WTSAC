@@ -2,6 +2,7 @@
 use crate::{
     backup::{self, Backup},
     dds::{self, Settings, Spec},
+    i18n::Text,
     pixels::{self, Encoder, check_cancel},
     tree::{self, BACKUP, display, name},
 };
@@ -29,13 +30,13 @@ pub struct Report {
     pub dest: PathBuf,
     pub skipped: bool,
     pub changed: usize,
-    pub warnings: Vec<String>,
+    pub warnings: Vec<Text>,
     pub backup: Option<PathBuf>,
 }
 
 pub enum Event {
     Started(usize, u64),
-    Progress(usize, f32, String),
+    Progress(usize, f32, Text),
     Finished(usize, Result<Report>),
 }
 
@@ -86,10 +87,13 @@ impl Budget {
             + 64 * MIB;
         ensure!(
             bytes <= self.limit,
-            "Недостаточно свободной памяти для {} (оценка {} МиБ, бюджет {} МиБ)",
-            src.size(),
-            bytes / MIB,
-            self.limit / MIB
+            msg!(
+                "Недостаточно свободной памяти для {} (оценка {} МиБ, бюджет {} МиБ)",
+                "Not enough memory for {} (estimated {} MiB, budget {} MiB)",
+                src.size(),
+                bytes / MIB,
+                self.limit / MIB
+            )
         );
         let mut used = self.used.lock().unwrap();
         while *used + bytes > self.limit {
@@ -121,7 +125,7 @@ impl Batch<'_> {
         root: &Path,
         stage: &Path,
         relative: &Path,
-    ) -> Result<(bool, Option<String>)> {
+    ) -> Result<(bool, Option<Text>)> {
         check_cancel(self.cancel)?;
         let source = root.join(relative);
         let target = stage.join(relative);
@@ -129,7 +133,10 @@ impl Batch<'_> {
         let mut warning = None;
         if tree::ext(relative, "dds") && !tree::in_backup(relative) {
             match dds::inspect(&source) {
-                Err(e) => warning = Some(format!("{} — {e}", relative.display())),
+                Err(e) => {
+                    let file = format!("{} — ", relative.display());
+                    warning = Some(Text::error(&e).prefix(&file, &file));
+                }
                 Ok(src) => {
                     let dst = src.plan(self.settings);
                     if src != dst {
@@ -145,7 +152,10 @@ impl Batch<'_> {
                         self.encoder.save(pixels, &target, dst, normal)?;
                         ensure!(
                             dds::inspect(&target)? == dst,
-                            "Ошибка проверки результата DDS"
+                            msg!(
+                                "Ошибка проверки результата DDS",
+                                "DDS output verification failed"
+                            )
                         );
                         if replacing {
                             pixels::decode(&target, dst, dst, self.settings, self.cancel)?;
@@ -169,7 +179,7 @@ impl Batch<'_> {
             Mode::Copy(out) => (out.clone(), out.join(&label), Backup::None),
             Mode::Replace(mode) => (
                 root.parent()
-                    .context("Нет родительской папки")?
+                    .ok_or_else(|| msg!("Нет родительской папки", "Missing parent folder"))?
                     .join(BACKUP),
                 root.to_owned(),
                 *mode,
@@ -192,7 +202,7 @@ impl Batch<'_> {
             tree.files
                 .iter()
                 .any(|f| tree::ext(&f.path, "dds") && !tree::in_backup(&f.path)),
-            "В папке нет DDS"
+            msg!("В папке нет DDS", "Folder contains no DDS files")
         );
         fs::create_dir_all(&parent)?;
         tree::check_dir(&parent)?;
@@ -203,13 +213,9 @@ impl Batch<'_> {
         backup::create_dirs(&stage, &tree)?;
         let steps = tree.files.len() * (if backup == Backup::None { 1 } else { 2 }) + 1;
         let done = AtomicUsize::new(0);
-        let tick = |step: &str, file: &Path| {
+        let tick = |step: Text| {
             let progress = (done.fetch_add(1, Ordering::Relaxed) + 1) as f32 / steps as f32;
-            (self.emit)(Event::Progress(
-                index,
-                progress,
-                format!("{label}  /  {step}{}", file.display()),
-            ));
+            (self.emit)(Event::Progress(index, progress, step));
         };
         let results: Vec<_> = tree
             .files
@@ -218,7 +224,8 @@ impl Batch<'_> {
                 let result = self
                     .process_file(root, &stage, &file.path)
                     .with_context(|| display(&file.path))?;
-                tick("", &file.path);
+                let step = format!("{label}  /  {}", file.path.display());
+                tick(Text::new(step.clone(), step));
                 Ok(result)
             })
             .collect::<Result<_>>()?;
@@ -231,7 +238,10 @@ impl Batch<'_> {
         check_cancel(self.cancel)?;
         ensure!(
             tree::manifest(root)? == tree,
-            "Исходный скин изменился во время обработки"
+            msg!(
+                "Исходный скин изменился во время обработки",
+                "Source skin changed during processing"
+            )
         );
         if copying {
             check_cancel(self.cancel)?;
@@ -243,21 +253,40 @@ impl Batch<'_> {
             }
         } else {
             report.backup = backup::make(root, work.path(), &tree, backup, self.cancel, &|path| {
-                tick("Backup  /  ", path)
+                tick(msg!(
+                    "{label}  /  Резервная копия  /  {}",
+                    "{label}  /  Backup  /  {}",
+                    path.display()
+                ))
             })?;
-            tick("Проверка и замена", Path::new(""));
+            tick(msg!(
+                "{label}  /  Проверка и замена",
+                "{label}  /  Verifying and replacing"
+            ));
             let hold = parent.join(format!("{}-original", name(work.path())));
-            let install = || -> Result<Option<String>> {
+            let install = || -> Result<Option<Text>> {
                 ensure!(
                     tree::manifest(root)? == tree,
-                    "Исходный скин изменился во время создания Backup"
+                    msg!(
+                        "Исходный скин изменился во время резервного копирования",
+                        "Source skin changed during backup"
+                    )
                 );
                 check_cancel(self.cancel)?;
                 backup::install(root, &stage, &hold, &tree)
             };
-            let warning = install().with_context(|| match &report.backup {
-                Some(path) => format!("Замена прервана. Проверенная копия: {}", display(path)),
-                None => "Замена прервана".to_owned(),
+            let warning = install().map_err(|e| {
+                let reason = Text::error(&e);
+                match &report.backup {
+                    Some(path) => {
+                        let path = display(path);
+                        reason.prefix(
+                            &format!("Замена прервана. Проверенная копия: {path}. "),
+                            &format!("Replacement stopped. Verified backup: {path}. "),
+                        )
+                    }
+                    None => reason.prefix("Замена прервана: ", "Replacement stopped: "),
+                }
             })?;
             if let Some(w) = warning {
                 report.warnings.push(w);
@@ -301,9 +330,12 @@ pub fn run(
 ) -> Result<()> {
     ensure!(
         matches!(settings.limit, 4096 | 2048 | 1024),
-        "Неверный предел разрешения"
+        msg!("Неверный предел разрешения", "Invalid size limit")
     );
-    ensure!(!roots.is_empty(), "Не выбран скин");
+    ensure!(
+        !roots.is_empty(),
+        msg!("Не выбран скин", "No skin selected")
+    );
     let roots = roots
         .iter()
         .map(|path| {
@@ -311,7 +343,7 @@ pub fn run(
             let root = path.canonicalize()?;
             ensure!(
                 root.parent().is_some() && !tree::in_backup(&root),
-                "Недопустимый путь скина"
+                msg!("Недопустимый путь скина", "Invalid skin path")
             );
             Ok(root)
         })
